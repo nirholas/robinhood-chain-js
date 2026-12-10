@@ -1,57 +1,44 @@
 # AGENTS.md
 
-Operating notes for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) working in this repository. Everything here is derived from the files actually in the tree, so trust it over guesses, and update it when the facts change.
+Operating notes for AI coding agents working in this repository. Everything here comes from the files in the tree, so trust it over guesses and update it when the facts change.
 
 ## What this repository is
 
-The 5-lines-to-your-first-trade wrapper for Robinhood Chain. One import, sensible defaults, promise-first, browser + Node - prices, portfolios, memecoins, swaps. npm: hood-js.
+hood-js is a promise-first JavaScript and TypeScript wrapper for Robinhood Chain (chain ID 4663), published on npm as `hood-js`. It is a thin facade over the `hoodchain` SDK (repo `robinhood-chain-sdk`, a regular dependency); `viem` is a peer dependency.
 
-- Homepage: https://nirholas.github.io/robinhood-chain-js/
-- Source: https://github.com/nirholas/robinhood-chain-js
-- Primary language: TypeScript
-- License: Other (see the LICENSE file)
+- Docs site: https://nirholas.github.io/robinhood-chain-js/ (static files in `docs/`, GitHub Pages from `main` and `/docs`)
+- License: proprietary, see `LICENSE`
 
-## Repository layout
+## Layout
 
-- `docs/`
-- `examples/`
-- `scripts/`
-- `src/`
-- `tests/`
-- `README.md`
-- `LICENSE`
-- `package.json`
-
-Tests live in `tests/`. Add or update a test next to the code you change.
-
-## Setup
-
-```bash
-npm install
-```
+- `src/index.ts`: the default `hood` object (`price`, `prices`, `portfolio`, `coins`, `launches`, `quote`, `swap`, `config`, `testnet`, `mainnet`) plus the `HoodError` export.
+- `src/state.ts`: module state behind `hood.config`, `hood.testnet` and `hood.mainnet`, and the cached read client.
+- `src/tokens.ts`: symbol, `USDG`, `WETH`, `ETH` and address resolution. `src/coins.ts`: trending memecoins from GeckoTerminal's public API. `src/errors.ts`: `HoodError` and its stable codes.
+- `tests/unit/`: offline tests (validation, error mapping, token resolution). `tests/live/`: public mainnet RPC and GeckoTerminal reads, plus a testnet swap that needs `ROBINHOOD_CHAIN_PRIVATE_KEY`.
+- `examples/`, `quickstart.mjs`: scripts that import the built package. `scripts/size.mjs`: gzip budget check (15 kB). `docs/`: the site.
+- `plugins/hood-js/`, `.claude-plugin/`: Claude Code plugin packaging.
 
 ## Commands
 
 | Task | Command |
 |---|---|
-| build | `npm run build` |
-| test | `npm test` |
+| install | `npm install` |
+| build (tsup, then postbuild) | `npm run build` |
+| unit tests | `npm test` |
+| live tests | `npm run test:live` |
 | typecheck | `npm run typecheck` |
+| bundle size budget | `npm run size` |
 
-Run the test and lint commands above before you consider a change finished. If a command fails on code you did not touch, say so in your report instead of silently skipping it.
+Node must satisfy `^22.20.0 || >=24.5.0` (`engines`).
 
-## Conventions
+## Rules
 
-- TypeScript runs in strict mode; do not loosen `tsconfig.json` to make an error go away.
-- `.env` files are gitignored; never commit credentials, and read configuration from environment variables.
-- Commit messages follow Conventional Commits (`type(scope): summary`), matching the existing history.
-- Read the surrounding code before adding to it, and match its naming, file organisation and error-handling style.
-- Keep `README.md` accurate: if a change alters behaviour, commands or configuration, update the docs in the same commit.
-- Do not leave TODO comments, stub functions, placeholder data or commented-out code behind. Finish what you start or leave it out.
-- Small, focused commits with a subject line that describes the change, not the act of committing.
+- Every failure must surface as a `HoodError` with a stable `code`; never leak a raw viem error. Validate arguments before any network call (`BAD_INPUT`).
+- Buying a Stock Token must keep throwing `NEEDS_ELIGIBILITY` until `acknowledgeEligibility` is set; do not change that default.
+- Keys come from environment variables; never commit them.
+- Keep `README.md` (API table and error table) accurate in the same commit as any behavior change.
 
 ## Where to raise things
 
 - Bugs and feature requests: https://github.com/nirholas/robinhood-chain-js/issues
-- Questions and ideas: https://github.com/nirholas/robinhood-chain-js/discussions
-- Security issues: report privately at https://github.com/nirholas/robinhood-chain-js/security/advisories/new, never in a public issue.
+- Security issues: private report at https://github.com/nirholas/robinhood-chain-js/security/advisories/new

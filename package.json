@@ -5,14 +5,18 @@
   "keywords": [
     "robinhood",
     "robinhood-chain",
+    "hood-js",
+    "hoodchain",
     "stock-tokens",
     "memecoins",
     "usdg",
     "swap",
+    "uniswap-v3",
     "viem",
+    "evm",
+    "typescript",
     "web3",
-    "easy",
-    "sdk"
+    "browser"
   ],
   "license": "SEE LICENSE IN LICENSE",
   "author": "nirholas (https://x.com/nichxbt)",

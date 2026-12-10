@@ -1,14 +1,14 @@
-# hood-js
+# hood-js: JavaScript wrapper for Robinhood Chain
 
 <!-- three.ws:badges -->
 [![GitHub stars](https://img.shields.io/github/stars/nirholas/robinhood-chain-js?style=flat&logo=github)](https://github.com/nirholas/robinhood-chain-js/stargazers) [![Last commit](https://img.shields.io/github/last-commit/nirholas/robinhood-chain-js?style=flat)](https://github.com/nirholas/robinhood-chain-js/commits) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat)](https://github.com/nirholas/robinhood-chain-js/pulls) [![AI agent friendly](https://img.shields.io/badge/AI%20agents-AGENTS.md%20%2B%20llms.txt-6d5dfc?style=flat)](https://github.com/nirholas/robinhood-chain-js/blob/HEAD/AGENTS.md)
 <!-- /three.ws:badges -->
 
 
-**The five-lines-to-your-first-trade wrapper for [Robinhood Chain](https://docs.robinhood.com/chain/) (chain ID 4663).**
+**hood-js is a promise-first JavaScript and TypeScript wrapper for [Robinhood Chain](https://docs.robinhood.com/chain/) (chain ID 4663) that gives you Stock Token prices, portfolios, trending memecoins, launch streams and Uniswap v3 swaps from one import, in Node and in the browser.**
 
-One import, sensible defaults, promise-first, browser and Node. Built on top of
-[`hoodchain`](https://github.com/nirholas/robinhood-chain-sdk) — think `axios` to its `http`.
+One import, sensible defaults, no RPC URL or ABI to set up. It is built on top of
+[`hoodchain`](https://github.com/nirholas/robinhood-chain-sdk) (think `axios` to its `http`).
 
 ```js
 import hood from 'hood-js'
@@ -29,13 +29,11 @@ Docs + live in-browser demo: **https://nirholas.github.io/robinhood-chain-js/**
 npm install hood-js viem
 ```
 
-Node ≥ 20, or any modern browser via a bundler / `<script type="module">` CDN import.
-Until the package is on npm, install from a checkout: `npm i ../hood-js`.
+Node `^22.20.0 || >=24.5.0` (the `engines` field), or any modern browser via a bundler or a `<script type="module">` CDN import. The package is on npm as `hood-js`.
 
 ## 30-second quickstart
 
-Save as `quickstart.mjs`, run with `node quickstart.mjs` — this is verbatim what ships in
-the repo root.
+Save as `quickstart.mjs` and run `node quickstart.mjs`. This is the `quickstart.mjs` in the repo root.
 
 ```js
 import hood from 'hood-js'
@@ -221,8 +219,8 @@ try {
 
 ## Bundle size
 
-hood-js's own code is **4.55 kB gzipped** (budget: ≤ 15 kB) — `viem` (peer) and
-`hoodchain` (dependency) install alongside, same as any viem-based library. Verify with:
+hood-js's own code has a budget of 15 kB gzipped (`scripts/size.mjs` fails the build above it). `viem` (peer) and
+`hoodchain` (dependency) install alongside, same as any viem-based library. Measure it with:
 
 ```bash
 npm run build && npm run size
@@ -268,6 +266,52 @@ lower-level typed SDK (raw viem clients, every module exposed individually, no o
 defaults). Reach for `hoodchain` directly when you need routing internals, the raw
 sequencer firehose, or fine-grained control over slippage/deadlines/multi-token batching
 beyond what this facade exposes.
+
+## FAQ
+
+### What are the chain ID and RPC for Robinhood Chain?
+
+Mainnet is chain ID 4663 and testnet is 46630. hood-js defaults to mainnet and the public RPC of viem's `robinhood` chain definition
+(`https://rpc.mainnet.chain.robinhood.com`). Both networks use ETH as the native token. Call `hood.testnet()` to switch every
+following call to 46630, and `hood.mainnet()` to switch back.
+
+### Do I need an API key or a wallet?
+
+No for reads. `price`, `prices`, `portfolio`, `coins`, `launches` and `quote` need no wallet and no key. Only `swap` needs a
+`wallet`: a `0x` private key (Node, read it from an environment variable) or an EIP-1193 provider such as `window.ethereum` (browser).
+`coins()` uses GeckoTerminal's public API, which needs no key either. To use your own RPC, call `hood.config({ rpcUrl })`,
+or `hood.config({ alchemyKey })` to build the Alchemy mainnet URL.
+
+### How do I get a Stock Token price or a wallet's portfolio?
+
+`await hood.price('AAPL')` returns `{ symbol, usd, updatedAt }` from the Chainlink feed. `await hood.portfolio('0x...')` returns
+`{ owner, totalUsd, positions, unpriced }`; each position has `tokens` (raw balance) and `shares` (multiplier-corrected).
+Tokens without a Chainlink feed report `usd: null` and appear in `unpriced`.
+
+### How is hood-js different from hoodchain and hoodkit?
+
+`hoodchain` is the lower-level typed SDK that hood-js depends on (raw viem clients, routing internals, the firehose). hood-js is the
+small facade over it with defaults. `hoodkit` (the `robinhood-chain-kit` repo) adds streams, caching, an indexer and strategy tools on top of
+`hoodchain`. Use hood-js for scripts, pages and bots that need a few calls; reach for `hoodchain` when you need control hood-js does not expose.
+
+### Why do I get `NO_ROUTE` from `quote` or `swap`?
+
+`quote` only routes through Uniswap v3: every fee tier plus two-hop routes via WETH and USDG. A coin that trades only on a v2 or v4 pool,
+or a v3 pool with too little depth for your amount, throws `NO_ROUTE`. Retry with a smaller amount or another pair.
+
+### Why do I get `NEEDS_ELIGIBILITY` when I buy a Stock Token?
+
+Buying a Stock Token throws `NEEDS_ELIGIBILITY` until you call `hood.config({ acknowledgeEligibility: true })`. Selling, holding and
+reading Stock Token data are not gated, and neither are memecoins. See the note under `quote` / `swap` above.
+
+### Why do I get `NO_FEED` or `STALE_PRICE`?
+
+`NO_FEED` means the token exists but has no live Chainlink feed, so `price()` throws (`prices()` returns `usd: null` for it instead).
+`STALE_PRICE` means the feed answer is older than the staleness window, which defaults to 72 hours because stock feeds update 24/5.
+
+### Does it run in the browser?
+
+Yes. Import it from an ESM CDN such as `https://esm.sh/hood-js`, or bundle it. For `swap()` pass `window.ethereum` as `wallet`.
 
 ## License
 

@@ -1,0 +1,15 @@
+# hood-js
+
+> hood-js is a promise-first JavaScript and TypeScript wrapper for Robinhood Chain (chain ID 4663): Stock Token prices, portfolios, trending memecoins, launch streams and Uniswap v3 swaps from one import, in Node and the browser. npm package: hood-js.
+
+## Docs
+
+- [README](https://github.com/nirholas/robinhood-chain-js/blob/main/README.md): install, quickstart, API reference, errors and FAQ
+- [Examples](https://github.com/nirholas/robinhood-chain-js/tree/main/examples)
+- [AGENTS.md](https://github.com/nirholas/robinhood-chain-js/blob/main/AGENTS.md): build, test and layout for coding agents
+
+## Source
+
+- [GitHub](https://github.com/nirholas/robinhood-chain-js)
+- [npm](https://www.npmjs.com/package/hood-js)
+- [hoodchain SDK](https://github.com/nirholas/robinhood-chain-sdk): the lower-level SDK hood-js wraps
